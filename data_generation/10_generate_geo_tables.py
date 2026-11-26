@@ -25,6 +25,8 @@ import argparse, hashlib, json, os, subprocess, urllib.request
 SOURCES = {
     "ca_counties_geo": "https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/california-counties.geojson",
     "la_neighborhoods_geo": "https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/los-angeles-county.geojson",
+    "us_states_geo": "https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json",
+    "world_countries_geo": "https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json",
 }
 
 
