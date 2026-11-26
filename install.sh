@@ -41,7 +41,7 @@ while [[ $# -gt 0 ]]; do
       echo "  --schema <catalog.schema> Target schema (auto-detected if omitted)"
       echo "  --parent-path <path>      Workspace folder for dashboards"
       echo "  --mode dark|light         Palette mode (default: dark)"
-      echo "  --with-custom-page        ALSO deploy the 178-tile D3 Custom Page gallery"
+      echo "  --with-custom-page        ALSO deploy the custom pages (194-tile D3 + 39-tile ECharts)"
       echo "                            (requires the workspace 'Custom pages in AI/BI"
       echo "                            dashboards' preview to be enabled; see"
       echo "                            custom_page/README.md)"
@@ -369,7 +369,7 @@ python3 "${ROOT}/build/build_dashboard.py" \
 if [[ "$WITH_CUSTOM_PAGE" != "true" && -t 0 ]]; then
   echo ""
   echo "  Also deploy the Du Bois D3 Custom Page gallery?"
-  echo "    • 178 interactive D3 tiles (incl. generative art & simulations) in one custom page"
+  echo "    • 194 interactive D3 tiles + 39 Apache ECharts tiles, as two custom pages"
   echo "    • CAVEAT: needs the workspace preview 'Custom pages in AI/BI dashboards' ENABLED,"
   echo "      otherwise the page renders blank / shows raw code (see custom_page/README.md)"
   printf "  Deploy it? [y/N]: "
@@ -378,9 +378,10 @@ if [[ "$WITH_CUSTOM_PAGE" != "true" && -t 0 ]]; then
 fi
 
 CUSTOM_PAGE_ID=""
+ECHARTS_PAGE_ID=""
 if [[ "$WITH_CUSTOM_PAGE" == "true" ]]; then
   echo ""
-  echo "==> [5] deploying Du Bois D3 Custom Page gallery (178 D3 tiles, one custom page)"
+  echo "==> [5] deploying Du Bois custom pages (III: 194 D3 tiles, IV: 39 ECharts tiles)"
   warn "requires the workspace preview 'Custom pages in AI/BI dashboards' to be ENABLED"
   warn "(see custom_page/README.md) — the page renders blank otherwise"
   _CP_OUT="$(python3 "${ROOT}/custom_page/build_custom_page.py" \
@@ -389,7 +390,12 @@ if [[ "$WITH_CUSTOM_PAGE" == "true" ]]; then
   # Capture the custom-page dashboard id it printed (DASHBOARD_ID <id>) so
   # uninstall can find and remove it later.
   CUSTOM_PAGE_ID="$(printf '%s\n' "$_CP_OUT" | awk '/^DASHBOARD_ID/{print $2; exit}')"
-  ok "custom page deployed"
+  ok "custom page III (D3) deployed"
+  _EC_OUT="$(python3 "${ROOT}/custom_page/build_echarts_page.py" \
+    --profile "${PROFILE}" --warehouse "${WAREHOUSE}" --parent-path "${PARENT_PATH}" 2>&1)"
+  echo "$_EC_OUT"
+  ECHARTS_PAGE_ID="$(printf '%s\n' "$_EC_OUT" | awk '/^DASHBOARD_ID/{print $2; exit}')"
+  ok "custom page IV (ECharts) deployed"
 fi
 
 # ── Record what we created so uninstall.sh can remove exactly these ──
@@ -398,12 +404,13 @@ fi
 STATE_FILE="${HOME}/.dubois-vega-gallery/state-${PROFILE}.json"
 mkdir -p "$(dirname "$STATE_FILE")"
 STATE_FILE="$STATE_FILE" SCHEMA="$SCHEMA" PARENT_PATH="$PARENT_PATH" \
-  CUSTOM_PAGE_ID="$CUSTOM_PAGE_ID" MODE="$MODE" python3 -c '
+  CUSTOM_PAGE_ID="$CUSTOM_PAGE_ID" ECHARTS_PAGE_ID="$ECHARTS_PAGE_ID" MODE="$MODE" python3 -c '
 import json, os
 json.dump({
   "schema": os.environ.get("SCHEMA",""),
   "parent_path": os.environ.get("PARENT_PATH",""),
   "custom_page_id": os.environ.get("CUSTOM_PAGE_ID",""),
+  "echarts_page_id": os.environ.get("ECHARTS_PAGE_ID",""),
   "mode": os.environ.get("MODE",""),
 }, open(os.environ["STATE_FILE"], "w"), indent=2)
 ' 2>/dev/null || true

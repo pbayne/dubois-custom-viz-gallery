@@ -27,9 +27,16 @@ def custom_page_widget(name, code, dataset_map=None, required_modules=None, w=12
 def _api(method, path, profile, payload=None, soft=False):
     cmd = ["databricks", "api", method, path, "-p", profile]
     if payload is not None:
-        cmd += ["--json", json.dumps(payload)]
+        # Pass the payload as a temp FILE, not argv: inlined libraries (e.g. ECharts,
+        # ~1 MB) overflow macOS ARG_MAX ("Argument list too long").
+        import os, tempfile
+        fd, tmp = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w") as f:
+            json.dump(payload, f)
+        cmd += ["--json", "@" + tmp]
     out = subprocess.run(cmd, capture_output=True, text=True)
     text = (out.stdout + out.stderr).strip()
+    _api.last = text[:2000] if out.returncode != 0 else None
     if out.returncode != 0:
         if soft:
             return None
@@ -37,7 +44,7 @@ def _api(method, path, profile, payload=None, soft=False):
     if not text:
         return {}
     try:
-        return json.loads(text)
+        return json.loads(text, strict=False)
     except Exception:
         if soft:
             return None
@@ -73,15 +80,22 @@ def _workspace_host(profile):
 
 
 def _find_existing(display_name, parent_path, profile):
+    # Cheap + robust: resolve the .lvdash.json node by workspace path. (GET-ing each candidate
+    # dashboard to compare parent_path breaks on multi-MB pages: the serialized spec contains raw
+    # control chars that json.loads(strict=True) rejects, so it silently returned None.)
+    import urllib.parse
+    path = f"{parent_path}/{display_name}.lvdash.json"
+    r = _api("get", "/api/2.0/workspace/get-status?path=" + urllib.parse.quote(path), profile, soft=True) or {}
+    rid = r.get("resource_id")
+    if rid:
+        return rid
     token = None
     while True:
         p = "/api/2.0/lakeview/dashboards?page_size=100" + (f"&page_token={token}" if token else "")
         r = _api("get", p, profile, soft=True) or {}
         for d in r.get("dashboards", []):
-            if d.get("display_name") == display_name and d.get("lifecycle_state") == "ACTIVE":
-                full = _api("get", f"/api/2.0/lakeview/dashboards/{d['dashboard_id']}", profile, soft=True) or {}
-                if full.get("parent_path") == parent_path:
-                    return d["dashboard_id"]
+            if d.get("display_name") == display_name and d.get("lifecycle_state") == "ACTIVE" and d.get("path", "").startswith(parent_path + "/"):
+                return d["dashboard_id"]
         token = r.get("next_page_token")
         if not token:
             return None
@@ -120,6 +134,7 @@ def deploy(display_name, pages, profile, warehouse, parent_path=None,
         payload = {"display_name": display_name, "serialized_dashboard": json.dumps(serialized),
                    "parent_path": parent_path, "warehouse_id": warehouse}
         r = _api("post", "/api/2.0/lakeview/dashboards", profile, payload, soft=True) or {}
+        if not r.get("dashboard_id"): print("create error:", (_api.__dict__.get("last") or "")[:400])
         if r.get("dashboard_id"):
             did = r["dashboard_id"]; created = True
             print(f"created {did}")
@@ -132,10 +147,13 @@ def deploy(display_name, pages, profile, warehouse, parent_path=None,
             if not did:
                 raise SystemExit(f"create failed and could not resolve existing dashboard: {r}")
     if not created:
-        cur = _api("get", f"/api/2.0/lakeview/dashboards/{did}", profile) or {}
-        _api("patch", f"/api/2.0/lakeview/dashboards/{did}", profile,
-             {"serialized_dashboard": json.dumps(serialized), "etag": cur.get("etag"),
-              "display_name": display_name, "warehouse_id": warehouse})
+        # GET of a multi-MB dashboard can fail outright (empty CLI error), and etag is optional,
+        # so fetch it softly and omit it when unavailable.
+        cur = _api("get", f"/api/2.0/lakeview/dashboards/{did}", profile, soft=True) or {}
+        body = {"serialized_dashboard": json.dumps(serialized), "display_name": display_name, "warehouse_id": warehouse}
+        if cur.get("etag"):
+            body["etag"] = cur["etag"]
+        _api("patch", f"/api/2.0/lakeview/dashboards/{did}", profile, body)
         print(f"updated {did}")
     if publish:
         _api("post", f"/api/2.0/lakeview/dashboards/{did}/published", profile,

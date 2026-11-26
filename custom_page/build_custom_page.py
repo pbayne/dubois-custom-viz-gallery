@@ -1111,21 +1111,162 @@ function phylloBloom(host){var svg=newSvg(host);var g=svg.append('g').attr('tran
   function frame(){t+=0.015;dots.attr('cx',function(i){var a=i*gold+t;var r=5.5*Math.sqrt(i);return Math.cos(a)*r;}).attr('cy',function(i){var a=i*gold+t;var r=5.5*Math.sqrt(i);return Math.sin(a)*r;}).attr('r',function(i){return 1.6+i/N*2.4;});}
   frame();var iv=setInterval(frame,45);return function(){clearInterval(iv);};}
 
+/* d3-random is STRIPPED in the custom-page sandbox -> core Box-Muller normal sampler (drop-in for the d3-random API) */
+function randNorm(mu,sigma){mu=mu||0;sigma=(sigma==null)?1:sigma;return function(){var u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();return mu+sigma*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};}
+/* ===== Batch Nov-2026: Observable gallery gap fill ===== */
+function pulsarJoy(host){var svg=newSvg(host);svg.append('rect').attr('width',360).attr('height',230).attr('fill','#000');
+  var rows=40,cols=80,x0=90,x1=270,top=34,step=4.6;var x=d3.scaleLinear().domain([0,cols-1]).range([x0,x1]);
+  var rnd=randNorm(0,1);var g=svg.append('g');var line=d3.line().x(function(d,i){return x(i);}).y(function(d){return d;}).curve(d3.curveBasis);
+  for(var r=0;r<rows;r++){var base=top+r*step;var c1=cols*0.5+rnd()*4,c2=cols*0.5+rnd()*6;var amp=18+Math.random()*16;var pts=[];
+    for(var i=0;i<cols;i++){var d=(i-cols/2)/(cols/2);var env=Math.exp(-d*d*9);var p=env*(amp*Math.exp(-Math.pow((i-c1)/3.2,2))+amp*0.7*Math.exp(-Math.pow((i-c2)/4,2))+Math.abs(rnd())*3)+Math.abs(rnd())*0.8*(0.3+env);pts.push(base-p);}
+    g.append('path').attr('d',line(pts)+'L'+x1+','+(base+2)+'L'+x0+','+(base+2)+'Z').attr('fill','#000').attr('stroke','none');
+    g.append('path').attr('d',line(pts)).attr('fill','none').attr('stroke','#fff').attr('stroke-width',1);}
+  svg.append('text').attr('x',180).attr('y',226).attr('text-anchor','middle').attr('font-size',9).attr('font-family',FONT).attr('fill','#9aa').text('PSR B1919+21 \u2014 successive pulses');}
+function vectorField(host){var svg=newSvg(host);var nx=24,ny=15,sx=360/nx,sy=230/ny;var col=d3.scaleSequential(d3.interpolateViridis).domain([0,1.4]);
+  var cells=[];for(var j=0;j<ny;j++)for(var i=0;i<nx;i++)cells.push({i:i,j:j,x:(i+0.5)*sx,y:(j+0.5)*sy});
+  var g=svg.append('g');var arr=g.selectAll('path').data(cells).enter().append('path').attr('stroke-width',1.3).attr('fill','none').attr('stroke-linecap','round');
+  var ph=0;function draw(){arr.each(function(d){var u=d.x/60,v=d.y/60;var vx=Math.sin(v+ph)+0.5*Math.cos(u*1.3-ph*0.7);var vy=Math.cos(u+ph*0.8)-0.5*Math.sin(v*1.1+ph);
+      var m=Math.sqrt(vx*vx+vy*vy);var a=Math.atan2(vy,vx);var L=4+m*3;var ex=d.x+Math.cos(a)*L,ey=d.y+Math.sin(a)*L;var bx=d.x-Math.cos(a)*L,by=d.y-Math.sin(a)*L;
+      var h1x=ex-Math.cos(a-0.5)*3.5,h1y=ey-Math.sin(a-0.5)*3.5,h2x=ex-Math.cos(a+0.5)*3.5,h2y=ey-Math.sin(a+0.5)*3.5;
+      d3.select(this).attr('d','M'+bx+','+by+'L'+ex+','+ey+'M'+h1x+','+h1y+'L'+ex+','+ey+'L'+h2x+','+h2y).attr('stroke',col(m));});}
+  draw();var iv=setInterval(function(){ph+=0.06;draw();},60);return function(){clearInterval(iv);};}
+function smoothZoom(host){var svg=newSvg(host);var W=360,H=230;var rnd=randNorm(0,1);var pts=[];
+  for(var k=0;k<600;k++){var c=k%5;var cx=[60,250,150,300,90][c],cy=[60,70,140,180,190][c];pts.push([cx+rnd()*22,cy+rnd()*16,c]);}
+  svg.append('rect').attr('width',W).attr('height',H).attr('fill',CARD);var g=svg.append('g');
+  g.selectAll('circle').data(pts).enter().append('circle').attr('cx',function(d){return d[0];}).attr('cy',function(d){return d[1];}).attr('r',1.8).attr('fill',function(d){return PAL[d[2]];});
+  var lab=svg.append('text').attr('x',8).attr('y',14).attr('font-size',9).attr('font-family',FONT).attr('fill',INK2).text('d3.interpolateZoom');
+  var cur=[W/2,H/2,W];function apply(v){var k=W/v[2];g.attr('transform','translate('+(W/2-v[0]*k)+','+(H/2-v[1]*k)+') scale('+k+')');}
+  apply(cur);var interp=null,t=0,dur=1,hold=0;
+  function next(){var p=pts[Math.floor(Math.random()*pts.length)];var tgt=Math.random()<0.3?[W/2,H/2,W]:[p[0],p[1],W/(3+Math.random()*5)];interp=d3.interpolateZoom(cur,tgt);dur=Math.max(20,Math.round(interp.duration/40));t=0;}
+  next();var iv=setInterval(function(){if(hold>0){hold--;return;}t++;var u=Math.min(1,t/dur);var e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;cur=interp(e);apply(cur);
+    if(u>=1){hold=15;next();}},40);return function(){clearInterval(iv);};}
+function arcTween(host){var svg=newSvg(host);var g=svg.append('g').attr('transform','translate(180,140)');var tau=2*Math.PI;
+  var arc=d3.arc().innerRadius(62).outerRadius(90).startAngle(0).cornerRadius(3);
+  g.append('path').datum({endAngle:tau}).attr('fill',GRIDC).attr('d',arc);
+  var fg=g.append('path').datum({endAngle:0.3*tau}).attr('fill',ACCENT).attr('d',arc);
+  var lbl=g.append('text').attr('text-anchor','middle').attr('dy','0.35em').attr('font-size',22).attr('font-weight',700).attr('font-family',FONT).attr('fill',INK).text('30%');
+  svg.append('text').attr('x',180).attr('y',20).attr('text-anchor','middle').attr('font-size',10).attr('font-family',FONT).attr('fill',INK2).text('attrTween + d3.interpolate');
+  function go(){var v=Math.random();fg.transition().duration(900).attrTween('d',function(d){var i=d3.interpolate(d.endAngle,v*tau);return function(t){d.endAngle=i(t);lbl.text(Math.round(d.endAngle/tau*100)+'%');return arc(d);};})
+    .attr('fill',v>0.75?HILITE:(v>0.4?ACCENT:PAL[1]));}
+  var iv=setInterval(go,1500);return function(){clearInterval(iv);};}
+function animatedTreemap(host){var svg=newSvg(host);var groups=['Compute','Storage','Network','ML','BI'];var kids=[];
+  groups.forEach(function(gn,gi){for(var k=0;k<4;k++)kids.push({g:gn,gi:gi,name:gn.charAt(0)+(k+1),v:10+Math.random()*60});});
+  function layout(){var root=d3.hierarchy({children:groups.map(function(gn){return {name:gn,children:kids.filter(function(k){return k.g===gn;})};})}).sum(function(d){return d.v||0;}).sort(function(a,b){return b.value-a.value;});
+    d3.treemap().size([352,222]).padding(1.5).paddingOuter(0).round(true)(root);return root.leaves();}
+  var g=svg.append('g').attr('transform','translate(4,4)');var leaves=layout();
+  var cell=g.selectAll('g').data(leaves,function(d){return d.data.name;}).enter().append('g');
+  cell.append('rect').attr('x',function(d){return d.x0;}).attr('y',function(d){return d.y0;}).attr('width',function(d){return d.x1-d.x0;}).attr('height',function(d){return d.y1-d.y0;}).attr('fill',function(d){return PAL[d.data.gi];}).attr('fill-opacity',0.85);
+  cell.append('text').attr('x',function(d){return d.x0+3;}).attr('y',function(d){return d.y0+11;}).attr('font-size',9).attr('font-family',FONT).attr('fill','#fff').text(function(d){return d.data.name;});
+  var iv=setInterval(function(){kids.forEach(function(k){k.v=Math.max(4,k.v*(0.6+Math.random()*0.8));});var L=layout();var m={};L.forEach(function(d){m[d.data.name]=d;});
+    cell.each(function(d){var n=m[d.data.name];var s=d3.select(this);s.select('rect').transition().duration(900).attr('x',n.x0).attr('y',n.y0).attr('width',n.x1-n.x0).attr('height',n.y1-n.y0);
+      s.select('text').transition().duration(900).attr('x',n.x0+3).attr('y',n.y0+11).attr('opacity',(n.x1-n.x0>16&&n.y1-n.y0>14)?1:0);});},2000);
+  return function(){clearInterval(iv);};}
+function variableColorLine(host){var svg=newSvg(host);var m={t:12,r:12,b:22,l:30};var n=160;var data=[];var v=0;
+  for(var i=0;i<n;i++){v+=randNorm(0,0.35)();v*=0.97;data.push({i:i,v:v+1.6*Math.sin(i/14)});}
+  var x=d3.scaleLinear().domain([0,n-1]).range([m.l,360-m.r]);var ext=d3.max(data,function(d){return Math.abs(d.v);});var y=d3.scaleLinear().domain([-ext,ext]).nice().range([230-m.b,m.t]);
+  var col=d3.scaleSequential(function(t){return d3.interpolateRdBu(1-t);}).domain([-ext,ext]);
+  svg.append('g').attr('transform','translate(0,'+(230-m.b)+')').call(d3.axisBottom(x).ticks(6)).attr('font-size',9);
+  svg.append('g').attr('transform','translate('+m.l+',0)').call(d3.axisLeft(y).ticks(5)).attr('font-size',9);
+  svg.append('line').attr('x1',m.l).attr('x2',360-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke',INK2).attr('stroke-dasharray','2,3');
+  var id='vcl'+Math.floor(Math.random()*1e9);var gr=svg.append('defs').append('linearGradient').attr('id',id).attr('gradientUnits','userSpaceOnUse').attr('x1',0).attr('x2',0).attr('y1',y(-ext)).attr('y2',y(ext));
+  d3.range(0,1.0001,0.1).forEach(function(t){gr.append('stop').attr('offset',t).attr('stop-color',col(-ext+t*2*ext));});
+  svg.append('path').datum(data).attr('fill','none').attr('stroke','url(#'+id+')').attr('stroke-width',2).attr('d',d3.line().x(function(d){return x(d.i);}).y(function(d){return y(d.v);}).curve(d3.curveMonotoneX));
+  svg.append('text').attr('x',m.l+4).attr('y',m.t+6).attr('font-size',9).attr('font-family',FONT).attr('fill',INK2).text('Temperature anomaly (\u00b0C)');}
+function changeLine(host){var svg=newSvg(host);var m={t:14,r:40,b:22,l:34};var names=['AAPL','MSFT','IBM'];var n=120;var series=names.map(function(nm,k){var p=100,a=[];for(var i=0;i<n;i++){p*=1+randNorm(0.001*(k+1),0.018)();a.push(p);}return {n:nm,v:a,c:PAL[k]};});
+  var x=d3.scaleLinear().domain([0,n-1]).range([m.l,360-m.r]);var y=d3.scaleLog().range([230-m.b,m.t]);
+  var gy=svg.append('g').attr('transform','translate('+m.l+',0)');svg.append('g').attr('transform','translate(0,'+(230-m.b)+')').call(d3.axisBottom(x).ticks(6)).attr('font-size',9);
+  var paths=series.map(function(s){return svg.append('path').attr('fill','none').attr('stroke',s.c).attr('stroke-width',1.5);});
+  var labs=series.map(function(s){return svg.append('text').attr('font-size',9).attr('font-family',FONT).attr('fill',s.c).attr('x',360-m.r+3);});
+  var rule=svg.append('line').attr('y1',m.t).attr('y2',230-m.b).attr('stroke',INK).attr('stroke-width',1);
+  function update(b){var all=[];series.forEach(function(s){s.v.forEach(function(v){all.push(v/s.v[b]);});});y.domain(d3.extent(all));
+    gy.call(d3.axisLeft(y).ticks(5,'.1f')).attr('font-size',9);rule.attr('x1',x(b)).attr('x2',x(b));
+    series.forEach(function(s,k){var ln=d3.line().x(function(d,i){return x(i);}).y(function(d){return y(d/s.v[b]);});paths[k].attr('d',ln(s.v));var last=s.v[n-1]/s.v[b];labs[k].attr('y',y(last)+3).text(s.n+' '+d3.format('+.0%')(last-1));});}
+  update(0);svg.append('rect').attr('x',m.l).attr('y',m.t).attr('width',360-m.l-m.r).attr('height',230-m.t-m.b).attr('fill','transparent').style('cursor','crosshair')
+    .on('pointermove',function(ev){var px=d3.pointer(ev,this)[0];var b=Math.max(0,Math.min(n-1,Math.round(x.invert(px))));update(b);});}
+function inlineLabels(host){var svg=newSvg(host);var m={t:14,r:58,b:22,l:30};var names=['Apples','Bananas','Cherries','Dates'];var n=12;
+  var series=names.map(function(nm,k){var v=20+k*12,a=[];for(var i=0;i<n;i++){v=Math.max(5,v+randNorm(1,5)());a.push(v);}return {n:nm,v:a,c:PAL[k]};});
+  var x=d3.scalePoint().domain(d3.range(n)).range([m.l,360-m.r]);var y=d3.scaleLinear().domain([0,d3.max(series,function(s){return d3.max(s.v);})]).nice().range([230-m.b,m.t]);
+  var mon=['J','F','M','A','M','J','J','A','S','O','N','D'];
+  svg.append('g').attr('transform','translate(0,'+(230-m.b)+')').call(d3.axisBottom(x).tickFormat(function(i){return mon[i];})).attr('font-size',9);
+  svg.append('g').attr('transform','translate('+m.l+',0)').call(d3.axisLeft(y).ticks(5)).attr('font-size',9);
+  var ln=d3.line().x(function(d,i){return x(i);}).y(function(d){return y(d);});
+  series.forEach(function(s){svg.append('path').attr('d',ln(s.v)).attr('fill','none').attr('stroke',s.c).attr('stroke-width',1.6);
+    svg.append('g').selectAll('text').data(s.v).enter().append('text').attr('x',function(d,i){return x(i);}).attr('y',function(d){return y(d);}).attr('dy','0.35em').attr('text-anchor','middle')
+      .attr('font-size',8).attr('font-family',FONT).attr('fill',s.c).attr('stroke',CARD).attr('stroke-width',3).attr('paint-order','stroke').attr('stroke-linejoin','round').text(function(d){return Math.round(d);});
+    svg.append('text').attr('x',x(n-1)+8).attr('y',y(s.v[n-1])).attr('dy','0.35em').attr('font-size',9).attr('font-weight',600).attr('font-family',FONT).attr('fill',s.c)
+      .attr('stroke',CARD).attr('stroke-width',3).attr('paint-order','stroke').text(s.n);});}
+function bollinger(host){var svg=newSvg(host);var m={t:12,r:10,b:22,l:34};var n=200,N=20,K=2;var p=100,v=[];for(var i=0;i<n;i++){p*=1+randNorm(0.0005,0.016)();v.push(p);}
+  var band=[];for(var j=N-1;j<n;j++){var w=v.slice(j-N+1,j+1);var mu=d3.mean(w),sd=d3.deviation(w);band.push({i:j,mu:mu,lo:mu-K*sd,hi:mu+K*sd});}
+  var x=d3.scaleLinear().domain([0,n-1]).range([m.l,360-m.r]);var y=d3.scaleLinear().domain([d3.min(band,function(d){return d.lo;})*0.99,d3.max(band,function(d){return d.hi;})*1.01]).range([230-m.b,m.t]);
+  y.domain([Math.min(y.domain()[0],d3.min(v)),Math.max(y.domain()[1],d3.max(v))]).nice();
+  svg.append('g').attr('transform','translate(0,'+(230-m.b)+')').call(d3.axisBottom(x).ticks(6)).attr('font-size',9);
+  svg.append('g').attr('transform','translate('+m.l+',0)').call(d3.axisLeft(y).ticks(5)).attr('font-size',9);
+  svg.append('path').datum(band).attr('fill',ACCENT).attr('fill-opacity',0.15).attr('d',d3.area().x(function(d){return x(d.i);}).y0(function(d){return y(d.lo);}).y1(function(d){return y(d.hi);}));
+  ['lo','hi'].forEach(function(key){svg.append('path').datum(band).attr('fill','none').attr('stroke',ACCENT).attr('stroke-opacity',0.5).attr('stroke-width',0.8).attr('d',d3.line().x(function(d){return x(d.i);}).y(function(d){return y(d[key]);}));});
+  svg.append('path').datum(band).attr('fill','none').attr('stroke',PAL[3]).attr('stroke-width',1.4).attr('d',d3.line().x(function(d){return x(d.i);}).y(function(d){return y(d.mu);}));
+  svg.append('path').datum(v).attr('fill','none').attr('stroke',INK).attr('stroke-width',1).attr('d',d3.line().x(function(d,i){return x(i);}).y(function(d){return y(d);}));
+  svg.append('text').attr('x',m.l+4).attr('y',m.t+6).attr('font-size',9).attr('font-family',FONT).attr('fill',INK2).text('Price, 20-period SMA, \u00b12\u03c3');}
+function forceTree(host){var svg=newSvg(host);var id=0;function mk(d){var o={name:'n'+(id++)};if(d<3){var c=d===0?4:(2+Math.floor(Math.random()*3));o.children=[];for(var i=0;i<c&&id<62;i++)o.children.push(mk(d+1));}return o;}
+  var root=d3.hierarchy(mk(0));var links=root.links(),nodes=root.descendants();nodes.forEach(function(d){d.x=180+(Math.random()-0.5)*40;d.y=115+(Math.random()-0.5)*40;});
+  var sim=d3.forceSimulation(nodes).force('link',d3.forceLink(links).distance(14).strength(1)).force('charge',d3.forceManyBody().strength(-38)).force('x',d3.forceX(180)).force('y',d3.forceY(115));
+  var lk=svg.append('g').attr('stroke',INK2).attr('stroke-opacity',0.5).selectAll('line').data(links).enter().append('line');
+  var nd=svg.append('g').selectAll('circle').data(nodes).enter().append('circle').attr('r',function(d){return d.children?3.5:2.8;}).attr('fill',function(d){return d.children?CARD:INK;}).attr('stroke',function(d){return d.children?INK:CARD;}).attr('stroke-width',1.3).style('cursor','grab')
+    .call(d3.drag().on('start',function(ev,d){if(!ev.active)sim.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',function(ev,d){d.fx=ev.x;d.fy=ev.y;}).on('end',function(ev,d){if(!ev.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}));
+  function cl(v,a,b){return Math.max(a,Math.min(b,v));}
+  sim.on('tick',function(){nodes.forEach(function(d){d.x=cl(d.x,5,355);d.y=cl(d.y,5,225);});lk.attr('x1',function(d){return d.source.x;}).attr('y1',function(d){return d.source.y;}).attr('x2',function(d){return d.target.x;}).attr('y2',function(d){return d.target.y;});nd.attr('cx',function(d){return d.x;}).attr('cy',function(d){return d.y;});});
+  return function(){sim.stop();};}
+function temporalForce(host){var svg=newSvg(host);var nodes=[{id:0,x:180,y:115}],links=[];
+  var sim=d3.forceSimulation(nodes).force('link',d3.forceLink(links).distance(18)).force('charge',d3.forceManyBody().strength(-30)).force('x',d3.forceX(180).strength(0.06)).force('y',d3.forceY(115).strength(0.09));
+  var gl=svg.append('g').attr('stroke',INK2).attr('stroke-opacity',0.45),gn=svg.append('g');
+  var info=svg.append('text').attr('x',8).attr('y',14).attr('font-size',9).attr('font-family',FONT).attr('fill',INK2);
+  function render(){var l=gl.selectAll('line').data(links);l.exit().remove();l.enter().append('line');var c=gn.selectAll('circle').data(nodes,function(d){return d.id;});c.exit().remove();
+    c.enter().append('circle').attr('r',0).attr('fill',function(d){return PAL[d.id%PAL.length];}).attr('stroke',CARD).transition().duration(400).attr('r',4);
+    sim.nodes(nodes);sim.force('link').links(links);sim.alpha(0.6).restart();info.text('t = '+nodes.length+' nodes, '+links.length+' links');}
+  sim.on('tick',function(){gl.selectAll('line').attr('x1',function(d){return d.source.x;}).attr('y1',function(d){return d.source.y;}).attr('x2',function(d){return d.target.x;}).attr('y2',function(d){return d.target.y;});
+    gn.selectAll('circle').attr('cx',function(d){return Math.max(4,Math.min(356,d.x));}).attr('cy',function(d){return Math.max(4,Math.min(226,d.y));});});
+  render();var iv=setInterval(function(){if(nodes.length>=50){nodes.length=0;links.length=0;nodes.push({id:0,x:180,y:115});render();return;}
+    var p=nodes[Math.floor(Math.pow(Math.random(),1.6)*nodes.length)];var nn={id:nodes.length,x:p.x+(Math.random()-0.5)*10,y:p.y+(Math.random()-0.5)*10};nodes.push(nn);links.push({source:p,target:nn});
+    if(Math.random()<0.15&&nodes.length>4){links.push({source:nn,target:nodes[Math.floor(Math.random()*(nodes.length-1))]});}render();},350);
+  return function(){clearInterval(iv);sim.stop();};}
+function zoomableBar(host){var svg=newSvg(host);var m={t:12,r:10,b:24,l:34},W=360,H=230;var data=d3.range(40).map(function(i){return {k:'B'+(i+1),v:5+Math.random()*95};});
+  var x=d3.scaleBand().domain(data.map(function(d){return d.k;})).range([m.l,W-m.r]).padding(0.12);var y=d3.scaleLinear().domain([0,100]).range([H-m.b,m.t]);
+  var id='zb'+Math.floor(Math.random()*1e9);svg.append('defs').append('clipPath').attr('id',id).append('rect').attr('x',m.l).attr('y',m.t).attr('width',W-m.l-m.r).attr('height',H-m.t-m.b);
+  var bars=svg.append('g').attr('clip-path','url(#'+id+')').selectAll('rect').data(data).enter().append('rect').attr('fill',ACCENT).attr('y',function(d){return y(d.v);}).attr('height',function(d){return y(0)-y(d.v);});
+  var gx=svg.append('g').attr('transform','translate(0,'+(H-m.b)+')').attr('font-size',8);svg.append('g').attr('transform','translate('+m.l+',0)').call(d3.axisLeft(y).ticks(5)).attr('font-size',9);
+  function place(){bars.attr('x',function(d){return x(d.k);}).attr('width',x.bandwidth());gx.call(d3.axisBottom(x).tickSizeOuter(0).tickValues(x.domain().filter(function(k,i){return x.bandwidth()>14||i%Math.ceil(14/Math.max(1,x.bandwidth()))===0;})));
+    gx.selectAll('.tick').attr('display',function(k){var p=x(k);return (p<m.l-1||p>W-m.r)?'none':null;});}
+  place();svg.append('text').attr('x',W-m.r).attr('y',m.t+6).attr('text-anchor','end').attr('font-size',9).attr('font-family',FONT).attr('fill',INK2).text('scroll / drag to zoom x');
+  var ext=[[m.l,m.t],[W-m.r,H-m.b]];svg.call(d3.zoom().scaleExtent([1,8]).translateExtent(ext).extent(ext).on('zoom',function(ev){x.range([m.l,W-m.r].map(function(d){return ev.transform.applyX(d);}));place();}));}
+function vaccinesHeatmap(host){var svg=newSvg(host);var m={t:14,r:8,b:20,l:26};var st=['AL','AZ','CA','CO','FL','GA','IL','IN','KS','MA','MI','MN','NY','NC','OH','PA','TX','VA','WA','WI'];
+  var years=d3.range(1930,2004),vy=1963;var cells=[];st.forEach(function(s,si){var base=40+Math.random()*120;years.forEach(function(yr){var cyc=0.6+0.5*Math.sin((yr+si)*2.1)+Math.random()*0.5;var v=yr<vy?base*cyc:base*cyc*Math.exp(-(yr-vy)/2.2)*(Math.random()<0.05?3:1);cells.push({s:s,y:yr,v:Math.max(0,v)});});});
+  var x=d3.scaleBand().domain(years).range([m.l,360-m.r]);var y=d3.scaleBand().domain(st).range([m.t,230-m.b]).padding(0.06);var col=d3.scaleSequentialSqrt(d3.interpolateYlOrRd).domain([0,d3.max(cells,function(d){return d.v;})]);
+  svg.append('g').selectAll('rect').data(cells).enter().append('rect').attr('x',function(d){return x(d.y);}).attr('y',function(d){return y(d.s);}).attr('width',x.bandwidth()+0.3).attr('height',y.bandwidth()).attr('fill',function(d){return d.v<0.5?'#f4f4f4':col(d.v);});
+  svg.append('g').attr('transform','translate(0,'+(230-m.b)+')').call(d3.axisBottom(x).tickValues(years.filter(function(d){return d%10===0;})).tickSize(2)).attr('font-size',8).call(function(g){g.select('.domain').remove();});
+  svg.append('g').attr('transform','translate('+m.l+',0)').call(d3.axisLeft(y).tickSize(0)).attr('font-size',7).call(function(g){g.select('.domain').remove();});
+  var vx=x(vy);svg.append('line').attr('x1',vx).attr('x2',vx).attr('y1',m.t-4).attr('y2',230-m.b).attr('stroke',INK).attr('stroke-width',1.5);
+  svg.append('text').attr('x',vx+3).attr('y',10).attr('font-size',9).attr('font-family',FONT).attr('fill',INK).text('Vaccine introduced ('+vy+')');}
+function styledAxes(host){var svg=newSvg(host);var m={t:16,r:14,b:24,l:14};var n=60,v=50,data=[];for(var i=0;i<n;i++){v+=randNorm(0.2,2.4)();data.push({i:i,v:v});}
+  var x=d3.scaleLinear().domain([0,n-1]).range([m.l,360-m.r]);var y=d3.scaleLinear().domain(d3.extent(data,function(d){return d.v;})).nice().range([230-m.b,m.t]);
+  svg.append('g').attr('transform','translate(0,'+(230-m.b)+')').call(d3.axisBottom(x).ticks(6).tickSizeOuter(0)).attr('font-size',9).call(function(g){g.select('.domain').attr('stroke',INK2);g.selectAll('text').attr('fill',INK2);});
+  svg.append('g').attr('transform','translate('+m.l+',0)').call(d3.axisRight(y).ticks(5).tickSize(360-m.l-m.r)).attr('font-size',9)
+    .call(function(g){g.select('.domain').remove();g.selectAll('.tick line').attr('stroke',GRIDC).attr('stroke-dasharray','2,2');g.selectAll('.tick text').attr('x',4).attr('dy',-4).attr('text-anchor','start').attr('fill',INK2);
+      g.select('.tick:last-of-type text').clone().attr('x',4).attr('dx',0).attr('dy',-14).attr('font-weight',700).attr('fill',INK).text('\u2191 Daily close ($)');});
+  svg.append('path').datum(data).attr('fill','none').attr('stroke',ACCENT).attr('stroke-width',1.6).attr('d',d3.line().x(function(d){return x(d.i);}).y(function(d){return y(d.v);}));}
 var SECTIONS=[
   ['Distribution',[['Histogram',drawHistogram],['Density (KDE)',drawDensity],['Boxplot',drawBox],['Violin',drawViolin],['Ridgeline',drawRidgeline],['Beeswarm',drawBeeswarm],['Mirrored beeswarm',mirrorBeeswarm],['Dot / strip plot',dotplot],['Population pyramid',pyramid]]],
   ['Correlation',[['Scatter',drawScatter],['Bubble',drawBubble],['Connected scatter',drawConnScatter],['Scatterplot matrix',splom],['Heatmap',drawHeatmap],['Viridis heatmap',drawViridis],['Contour density',drawContour],['Voronoi',drawVoronoi],['Voronoi stippling',stippling],['Hexbin density',hexbin],['Closest point on path',closestPoint],['Hertzsprung–Russell',hertzsprung],['Volcano contours',volcanoContours],['Q–Q plot',qqPlot],['Marginal histogram',marginalHist],['Trend / regression',regScatter],['Ternary plot',ternary]]],
   ['Ranking',[['Barplot',drawBars],['Horizontal bar',drawHBar],['Lollipop',drawLollipop],['Circular barplot',drawCircBar],['Radar / spider',drawRadar],['Parallel coordinates',drawParallel],['Diverging stacked bar',divergingBar],['Bullet charts',bullet],['Sortable bar (auto)',sortableBar],['Word cloud',wordcloud],['Spike chart',spikeChart]]],
-  ['Part of a whole',[['Pie',drawPie],['Donut',drawDonut],['Nested donut',nestedDonut],['Treemap',drawTreemap],['Circular packing',drawPack],['Bubble chart (labeled)',bubbleChart],['Waffle chart',waffle],['Funnel',funnel],['Marimekko',drawMarimekko],['Waterfall',waterfall],['Pie chart update',pieUpdate],['Nightingale rose',roseChart],['Phases of the moon',phasesMoon]]],
+  ['Part of a whole',[['Pie',drawPie],['Donut',drawDonut],['Nested donut',nestedDonut],['Treemap',drawTreemap],['Circular packing',drawPack],['Bubble chart (labeled)',bubbleChart],['Waffle chart',waffle],['Funnel',funnel],['Marimekko',drawMarimekko],['Waterfall',waterfall],['Pie chart update',pieUpdate],['Nightingale rose',roseChart],['Phases of the moon',phasesMoon],['Animated treemap',animatedTreemap]]],
   ['Grouped & stacked bars',[['Stacked bar',drawStackBar],['Grouped bar chart',groupedBar],['Horizontal grouped bar',hgroup],['Stacked ↔ grouped bars',stackGroup],['100% stacked bar',pct100],['100% stacked area',normStackArea],['Dual-axis combo',dualAxis]]],
-  ['Evolution (time series)',[['Line (draw)',drawLine],['Multi-line',drawMultiLine],['Multi-line + Voronoi (hover)',multiLineVoronoi],['Area',drawArea],['Gradient area',gradArea],['Step line',stepline],['Stacked area',drawStackArea],['Streamgraph',drawStream],['Streamgraph (hover)',streamHover],['Horizon chart',horizon],['Difference chart',differenceChart],['Candlestick / OHLC',drawCandle],['Line transition (live)',lineTransition],['Zoomable area (scroll/drag)',zoomableArea],['Bump chart',bump],['Slope chart',slope],['Index chart (hover)',indexChart],['Band chart',bandChart],['Threshold-color line',thresholdLine],['Line with gaps',gapsLine],['Moving average',movingAvg]]],
+  ['Evolution (time series)',[['Line (draw)',drawLine],['Multi-line',drawMultiLine],['Multi-line + Voronoi (hover)',multiLineVoronoi],['Area',drawArea],['Gradient area',gradArea],['Step line',stepline],['Stacked area',drawStackArea],['Streamgraph',drawStream],['Streamgraph (hover)',streamHover],['Horizon chart',horizon],['Difference chart',differenceChart],['Candlestick / OHLC',drawCandle],['Line transition (live)',lineTransition],['Zoomable area (scroll/drag)',zoomableArea],['Bump chart',bump],['Slope chart',slope],['Index chart (hover)',indexChart],['Band chart',bandChart],['Threshold-color line',thresholdLine],['Line with gaps',gapsLine],['Moving average',movingAvg],['Variable-color line',variableColorLine],['Change line chart',changeLine],['Inline labels',inlineLabels],['Bollinger bands',bollinger]]],
   ['Hierarchy',[['Dendrogram',drawDendro],['Radial tidy tree',drawRadialTree],['Phylogenetic tree',phyloTree],['Tangled tree',tangledTree],['Sunburst',drawSunburst],['Zoomable sunburst',drawZoomSun],['Sunburst + breadcrumb (hover)',sunburstBread],['Zoomable icicle',drawIcicle],['Collapsible tree',drawTree],['Collapsible indented tree',indentedTree],['Hierarchical bar (drill-down)',hierBar],['Zoomable circle packing',circlePack],['Zoomable treemap',zoomTreemap]]],
-  ['Flow & network',[['Chord',drawChord],['Directed chord',chordDirected],['Sankey flow',sankey],['Arc diagram',drawArc],['Edge bundling (hover)',drawBundle],['Adjacency matrix (hover)',matrix],['Draggable force',drawDragForce],['Collision detection (hover)',collision],['Multi-foci force layout',multiFoci],['Mobile patent suits (force+arrows)',patentSuits],['Interactive graph editor',graphEditor],['Disjoint force graph',disjointForce],['Alluvial / parallel sets',alluvial]]],
-  ['Gauges & radial',[['Radial gauges',drawGauges],['Needle gauges (live)',needleGauges],['Liquid fill gauge',liquidGauge],['Polar clock (live)',polarClock],['Radial line',radialLine],['Radial stacked bar',radialStack],['Stacked radial area',stackedRadialArea],['Spiral circle',spiralCircle],['Seasonal radial',seasonalRadial]]],
-  ['Time & calendar',[['Calendar heatmap',calendar],['Gantt timeline',gantt],['Punch card',punchcard],['Marey’s trains (schedule)',mareyTrains],['Barcode timeline',barcode],['Vertical calendar',vCalendar]]],
-  ['Interaction',[['Tooltip (pointer)',drawTooltip],['Nearest-point (Delaunay)',drawNearest],['Zoom & pan scatter',drawZoomScatter],['Quadtree (hover)',quadtreeViz],['Brush handles',brushHandles]]],
+  ['Flow & network',[['Chord',drawChord],['Directed chord',chordDirected],['Sankey flow',sankey],['Arc diagram',drawArc],['Edge bundling (hover)',drawBundle],['Adjacency matrix (hover)',matrix],['Draggable force',drawDragForce],['Collision detection (hover)',collision],['Multi-foci force layout',multiFoci],['Mobile patent suits (force+arrows)',patentSuits],['Interactive graph editor',graphEditor],['Disjoint force graph',disjointForce],['Alluvial / parallel sets',alluvial],['Force-directed tree',forceTree],['Temporal force graph',temporalForce]]],
+  ['Gauges & radial',[['Radial gauges',drawGauges],['Needle gauges (live)',needleGauges],['Liquid fill gauge',liquidGauge],['Polar clock (live)',polarClock],['Radial line',radialLine],['Radial stacked bar',radialStack],['Stacked radial area',stackedRadialArea],['Spiral circle',spiralCircle],['Seasonal radial',seasonalRadial],['Arc tween',arcTween]]],
+  ['Time & calendar',[['Calendar heatmap',calendar],['Gantt timeline',gantt],['Punch card',punchcard],['Marey’s trains (schedule)',mareyTrains],['Barcode timeline',barcode],['Vertical calendar',vCalendar],['Impact of vaccines',vaccinesHeatmap]]],
+  ['Interaction',[['Tooltip (pointer)',drawTooltip],['Nearest-point (Delaunay)',drawNearest],['Zoom & pan scatter',drawZoomScatter],['Quadtree (hover)',quadtreeViz],['Brush handles',brushHandles],['Smooth zooming',smoothZoom],['Zoomable bar chart',zoomableBar]]],
   ['Animation & algorithms',[['General update pattern',drawGUP],['Elastic bars',drawElastic],['Shape tweening',shapeTween],['Bar chart race',drawBarRace],['Wave motion',waveMotion],['Phyllotaxis',phyllotaxis],['Maze generator (backtracker)',mazeGen],['Quicksort (animated)',quickSort],['Poisson-disc sampling',poisson],['Lorenz attractor',lorenz],['Predator & prey (phase)',predatorPrey],['Tadpoles (live)',tadpoles],['Epicyclic gearing',gears],['Connected particles',particles],['OMG particles! (live)',omgParticles],['Wealth & health of nations',wealthHealth],['Scatterplot tour',scatterTour],['Scatter with shapes',shapeScatter]]],
-  ['Scales, color & text',[['Every ColorBrewer scale',colorBrewer],['Automatic text sizing',autoText],['Wrapping long labels',wrapLabels],['Gradient-along-stroke',gradientStroke]]],
-  ['Generative art & simulation',[['Fourier epicycles',fourierEpicycles],['Double pendulum',doublePendulum],['Fractal tree',fractalTree],['Flow field',flowField],['Clifford attractor',cliffordAttractor],['Chaos game (Sierpinski)',chaosGame],['Boids flocking',boids],["Conway’s Game of Life",gameOfLife],['Reaction-diffusion (Turing)',reactionDiffusion],['Dendrite growth (DLA)',dla],['Rule 30 automaton',rule30],['Lissajous curves',lissajous],['Metaballs',metaballs],['L-system plant',lsystem],['Wave interference',waveInterference],['Sorting visualizer',sortViz],['Mandelbrot set',mandelbrot],['Julia set (animated)',juliaSet],['Maurer rose',maurerRose],['Spirograph',spirograph],['De Jong attractor',dejong],['Truchet tiles',truchet],["Langton’s ant",langtonAnt],['N-body orbits',nbody],['Barnsley fern (IFS)',barnsleyFern],['Rotating wireframe cube',wireframeCube],['Perlin terrain',perlinTerrain],['Starfield warp',starfield],['Matrix rain',matrixRain],['Rule 110 automaton',rule110],['Hilbert curve',hilbert],['Phyllotaxis bloom',phylloBloom]]]
+  ['Scales, color & text',[['Every ColorBrewer scale',colorBrewer],['Automatic text sizing',autoText],['Wrapping long labels',wrapLabels],['Gradient-along-stroke',gradientStroke],['Styled axes',styledAxes]]],
+  ['Generative art & simulation',[['Fourier epicycles',fourierEpicycles],['Double pendulum',doublePendulum],['Fractal tree',fractalTree],['Flow field',flowField],['Clifford attractor',cliffordAttractor],['Chaos game (Sierpinski)',chaosGame],['Boids flocking',boids],["Conway’s Game of Life",gameOfLife],['Reaction-diffusion (Turing)',reactionDiffusion],['Dendrite growth (DLA)',dla],['Rule 30 automaton',rule30],['Lissajous curves',lissajous],['Metaballs',metaballs],['L-system plant',lsystem],['Wave interference',waveInterference],['Sorting visualizer',sortViz],['Mandelbrot set',mandelbrot],['Julia set (animated)',juliaSet],['Maurer rose',maurerRose],['Spirograph',spirograph],['De Jong attractor',dejong],['Truchet tiles',truchet],["Langton’s ant",langtonAnt],['N-body orbits',nbody],['Barnsley fern (IFS)',barnsleyFern],['Rotating wireframe cube',wireframeCube],['Perlin terrain',perlinTerrain],['Starfield warp',starfield],['Matrix rain',matrixRain],['Rule 110 automaton',rule110],['Hilbert curve',hilbert],['Phyllotaxis bloom',phylloBloom],['PSR B1919+21 (Joy Division)',pulsarJoy],['Vector field',vectorField],['Conway\'s Game of Life',gameOfLife],['Langton\'s ant',langtonAnt]]]
 ];
 function Tile(props){var ref=R.useRef(null);
   R.useEffect(function(){var host=ref.current;if(!host)return;host.innerHTML='';var cleanup;try{cleanup=props.draw(host);}catch(e){host.innerHTML='<div style="color:#B00020;font:11px ui-monospace,monospace;padding:8px">'+String((e&&e.message)||e)+'</div>';}return function(){try{if(cleanup)cleanup();}catch(_){}try{d3.select(host).selectAll('*').remove();}catch(_){}};},[]);
@@ -1135,7 +1276,7 @@ function Tile(props){var ref=R.useRef(null);
 function App(props){var count=0;SECTIONS.forEach(function(s){count+=s[1].length;});
   return R.createElement('div',{style:{padding:26,fontFamily:FONT,background:CANVAS,color:INK}},
     R.createElement('div',{style:{borderLeft:'6px solid '+ACCENT,paddingLeft:14,marginBottom:4}},
-      R.createElement('h1',{style:{margin:0,fontSize:24,letterSpacing:'-0.3px'}},'The Du Bois D3 Gallery'),
+      R.createElement('h1',{style:{margin:0,fontSize:24,letterSpacing:'-0.3px'}},'Du Bois Custom-Viz Gallery III — D3 Interactive'),
       R.createElement('p',{style:{margin:'4px 0 0',color:INK2,fontSize:13}}, count+' visualizations in one custom page — Du Bois design-system palette, core d3 only (sandbox allowlist = d3@7).')),
     R.createElement('div',{style:{height:18}}),
     SECTIONS.map(function(sec,si){return R.createElement('div',{key:si,style:{marginBottom:28}},
@@ -1150,10 +1291,12 @@ def main():
     ap.add_argument("--profile", required=True, help="Databricks CLI profile")
     ap.add_argument("--warehouse", required=True, help="SQL warehouse id")
     ap.add_argument("--parent-path", default=None, help="Workspace folder (default: your home)")
-    ap.add_argument("--name", default="Du Bois Custom-Viz Gallery III — D3 Interactive Custom Page (178 Tiles)", help="Dashboard display name")
+    ap.add_argument("--name", default="Du Bois Custom-Viz Gallery III — D3 Interactive Custom Page (194 Tiles + Maps & Plugins)", help="Dashboard display name")
     a = ap.parse_args()
+    from build_plugins_page import page_spec as plugins_page_spec  # tab 2: maps + awesome-d3 plugins
     did, url = deploy(a.name, [{"name": "dubois", "displayName": "Du Bois D3 Gallery",
-                                "widgets": [custom_page_widget("w_dubois", CODE, w=12, h=120)]}],
+                                "widgets": [custom_page_widget("w_dubois", CODE, w=12, h=120)]},
+                               plugins_page_spec(custom_page_widget)],
                       a.profile, a.warehouse, a.parent_path, publish=True, theme=DUBOIS_THEME)
     print("DASHBOARD_ID", did)
     print("PUBLISHED_URL", url)

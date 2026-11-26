@@ -14,3 +14,8 @@ build/dashboard_ids.json
 # secrets
 .databrickscfg
 *.env
+
+# local backups / tool state
+*.bak_*.py
+.isaac/
+plugins/bundles/node_modules/

@@ -59,7 +59,7 @@ STATE_FILE="${HOME}/.dubois-vega-gallery/state-${PROFILE}.json"
 # user doesn't have to remember them. Explicit flags override the recorded
 # values. The custom-page dashboard is NOT in the ids file, so this is the only
 # way uninstall learns about it automatically.
-STATE_SCHEMA=""; STATE_PARENT=""; STATE_CP_ID=""
+STATE_SCHEMA=""; STATE_PARENT=""; STATE_CP_ID=""; STATE_EC_ID=""
 if [[ -f "$STATE_FILE" ]]; then
   eval "$(python3 -c '
 import json
@@ -69,6 +69,7 @@ def q(v): return "\x27"+str(v).replace("\x27","")+"\x27"
 print("STATE_SCHEMA="+q(s.get("schema","")))
 print("STATE_PARENT="+q(s.get("parent_path","")))
 print("STATE_CP_ID="+q(s.get("custom_page_id","")))
+print("STATE_EC_ID="+q(s.get("echarts_page_id","")))
 ' 2>/dev/null)"
 fi
 # Flags win; otherwise fall back to recorded state.
@@ -77,6 +78,7 @@ fi
 [[ -z "$PARENT_PATH" ]] && PARENT_PATH="/Users/${USER_EMAIL}"
 # The recorded custom-page id is auto-added to the removal set.
 [[ -n "$STATE_CP_ID" ]] && EXTRA_IDS+=( "$STATE_CP_ID" )
+[[ -n "$STATE_EC_ID" ]] && EXTRA_IDS+=( "$STATE_EC_ID" )
 NB_WS_PATH="${PARENT_PATH}/dubois_vega_gallery_datagen"
 
 echo ""

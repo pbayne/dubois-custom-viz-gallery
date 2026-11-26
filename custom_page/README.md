@@ -1,6 +1,6 @@
 # Du Bois D3 Gallery — Custom Page
 
-A companion to the Vega-Lite gallery in this repo: **178 D3 visualizations in a single
+A companion to the Vega-Lite gallery in this repo: **194 D3 visualizations in a single
 Databricks AI/BI [Custom Page](https://docs.databricks.com/aws/en/dashboards/)** — charts,
 interactions, animations, and generative-art simulations — all themed with the Du Bois
 design-system palette.
@@ -17,10 +17,21 @@ governed AI/BI dashboard (one `.lvdash` spec; versions / publishes / shares like
 | `build_custom_page.py` | Self-contained build + deploy. Embeds the full React/D3 source and the 14-section tile registry; creates + publishes the dashboard. |
 | `deploy_custom_page.py` | Tiny vendored Lakeview REST helper (`custom_page_widget`, `deploy`) — no external dependencies beyond the Databricks CLI. |
 | `examples/example_live_data.py` | **D3 bound to LIVE Unity Catalog data** (not synthetic) — see below. |
+| `build_echarts_page.py` | **Gallery IV — Apache ECharts** (39 tiles, 9 sections): universal-transition morphs, 100k-point canvas scatter, dataZoom, gauges, calendar, themeRiver, pictorial/custom series, brush-linked views. `--emit-js` writes the page code for offline gates. |
+| `vendor/echarts-5.6.0.min.js` | Vendored ECharts UMD bundle (Apache-2.0, see `vendor/ECHARTS_LICENSE`), inlined into the page. |
+
+## Gallery IV — why ECharts is inlined
+
+ECharts is **not** on the custom-page module allowlist — `required_modules: ["echarts@5"]`
+fails with *"Module "echarts@5" is not on the Custom Page third-party allowlist."* The
+sandbox CSP does allow inline script, so `build_echarts_page.py` inlines the vendored UMD
+bundle behind a local CommonJS shim (~1 MB page; deploy passes the payload via a temp
+file to avoid `Argument list too long`). Both the SVG and canvas renderers are verified
+in-sandbox. Bump the version by replacing the file in `vendor/` and `ECHARTS_FILE`.
 
 ## Example: D3 on live, governed data
 
-The 178-tile gallery uses synthetic data to showcase D3 *technique*. The real payoff of a
+The 194-tile gallery uses synthetic data to showcase D3 *technique*. The real payoff of a
 custom page (vs. a standalone D3 app) is rendering D3 — and native widgets — from **live,
 UC-governed SQL queries**. `examples/example_live_data.py` demonstrates it against the
 built-in `samples.bakehouse` catalog:
@@ -43,7 +54,7 @@ top products (Golden Gate Ginger, Outback Oatmeal, …).
 > column order). The dashboard carries the SQL as `datasets`; a `datasetMap` maps an alias →
 > datasetId, and each `viz.*` query references the alias via `datasetName`.
 
-## The 178 tiles — 14 sections
+## The 194 tiles — 14 sections
 
 Distribution · Correlation · Ranking · Part of a whole · Grouped & stacked bars ·
 Evolution (time series) · Hierarchy · Flow & network · Gauges & radial · Time & calendar ·
@@ -90,5 +101,5 @@ updates the same-named dashboard in place.
 - **Animations use `setInterval` / `requestAnimationFrame`** and each returns a cleanup fn;
   heavy point clouds (Barnsley, De Jong) render as path strings rather than thousands of
   SVG nodes.
-- All 178 tiles render against real `d3@7` without throwing (headless-verified), and the
+- All 194 tiles render against real `d3@7` without throwing (headless-verified), and the
   deployed page was visually QA'd end-to-end.
