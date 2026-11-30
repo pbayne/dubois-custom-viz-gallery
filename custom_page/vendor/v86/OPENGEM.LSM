@@ -1,0 +1,22 @@
+Begin3
+Title:          OpenGEM desktop
+Version:        7-RC3a
+Entered-Date:   2018-04-11
+Description:    Non-multitasking graphical user interface
+Keywords:       atari, gem, opengem, desktop
+Author:         Digital Research
+Maintained-By:  Shane Coughlan (shane@shaneland.co.uk)
+Primary-Site:   http://gem.shaneland.co.uk
+Alternate-Site: https://github.com/shanecoughlan/OpenGEM
+Platforms:      DOS
+Copying-Policy: GNU General Public License, Version 2
+Summary:        OpenGEM is a non-multitasking 16-bit graphical user interface
+                (GUI) for DOS. It is an extended distribution of FreeGEM that
+                includes features of the original Digital Research GEM.
+Modified-Date:  2025-05-27.3
+Changes:        * removed artificial (rev a) from version that was needed for
+                an old version of the repository managment utilites|* NLS:
+                English typo corrections and Swedish translation update|*
+                removed CI/CD for project|* Metadata updated for modified-date
+                and LFN requirements|* improved repository INDEX.md
+End

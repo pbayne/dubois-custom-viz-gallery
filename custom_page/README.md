@@ -18,7 +18,37 @@ governed AI/BI dashboard (one `.lvdash` spec; versions / publishes / shares like
 | `deploy_custom_page.py` | Tiny vendored Lakeview REST helper (`custom_page_widget`, `deploy`) — no external dependencies beyond the Databricks CLI. |
 | `examples/example_live_data.py` | **D3 bound to LIVE Unity Catalog data** (not synthetic) — see below. |
 | `build_echarts_page.py` | **Gallery IV — Apache ECharts** (39 tiles, 9 sections): universal-transition morphs, 100k-point canvas scatter, dataZoom, gauges, calendar, themeRiver, pictorial/custom series, brush-linked views. `--emit-js` writes the page code for offline gates. |
+| `build_retro_pc_page.py` | **Gallery V-d/V-e — Retro PC**: v86 x86 emulator booting KolibriOS, FreeDOS, OpenGEM or Linux on a three.js CRT. See below. |
 | `vendor/echarts-5.6.0.min.js` | Vendored ECharts UMD bundle (Apache-2.0, see `vendor/ECHARTS_LICENSE`), inlined into the page. |
+
+## Gallery V-d / V-e — Retro PC (x86 PC emulator in a custom page)
+
+`build_retro_pc_page.py` boots a real x86 PC emulator ([v86](https://github.com/copy/v86),
+WebAssembly) inside the custom page and paints its screen onto a three.js beige CRT next to a
+tower PC. Click a floppy (or a button) to boot: **KolibriOS** (GUI desktop), **FreeDOS** (try
+`invaders`, `snake`, `tetris`), **OpenGEM** (the 1985 GEM desktop, GPL, on FreeDOS), or
+**Linux** (Buildroot). Click the screen to use the PC's keyboard and mouse; drag around it to orbit.
+
+```bash
+cd custom_page
+python3 build_retro_pc_page.py --profile <cli-profile> --warehouse <id>                 # V-d: KolibriOS + FreeDOS + OpenGEM
+python3 build_retro_pc_page.py --oses LINUX --name "Du Bois Custom-Viz Gallery V-e — Retro PC (Linux)" \
+    --profile <cli-profile> --warehouse <id>                                            # V-e: Linux
+```
+
+Everything ships inside the page (CSP is `connect-src 'none'`): BIOS, emulator wasm and disk
+images are gzip+base64 inlined. Sources and licenses: `vendor/v86/SOURCES.md`. Things the
+sandbox does that a plain browser doesn't, and how the builder handles them:
+
+- **Publish cap ~5.7 MB of page code** (save allows more, publish returns an empty 400) — so
+  Linux lives in its own dashboard, and the builder refuses pages over the cap.
+- The sandbox defines `process`/`global` (v86 would take its Node path) and blocks blob:
+  Workers (v86's CPU tick timer) — the wrapper shadows `process` and supplies a main-thread
+  MessageChannel timer.
+- OpenGEM reuses the FreeDOS floppy with `AUTOEXEC.BAT` patched in memory, so FreeDOS isn't
+  shipped twice.
+
+![OpenGEM on the retro PC](../docs/screenshots/retro_pc_opengem.png)
 
 ## Gallery IV — why ECharts is inlined
 
