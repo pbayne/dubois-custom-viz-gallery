@@ -21,8 +21,28 @@ governed AI/BI dashboard (one `.lvdash` spec; versions / publishes / shares like
 | `build_retro_pc_page.py` | **Gallery V-d/V-e — Retro PC**: v86 x86 emulator booting KolibriOS, FreeDOS, OpenGEM or Linux on a three.js CRT. See below. |
 | `build_warship_page.py` + `warship/` | **Gallery V-f — three.js Warship Schematics**: blueprint draw-on, exploded assembly, three-view lines plan (3 pages). `warship/kit.js` + `pages.js` are the shared schematic kit. |
 | `build_ev_page.py` + `tesla/` | **Gallery V-g — three.js EV Schematics**: the same 3-page format for a fictional fastback EV ("Model Δ concept"). |
+| `build_city_page.py` + `city/` | **Gallery V-i — Lakehouse City**: a catalog's tables, freshness and lineage as a live 3D city, from Unity Catalog system tables. See below. |
 | `build_wonders_page.py` + `wonders/` | **Gallery V-h — three.js Wonders** (5 pages): Du Bois plates as 3D sculptures, wind-farm digital twin, flight globe with live sun, Gaussian splats, data synth. See below. |
 | `vendor/echarts-5.6.0.min.js` | Vendored ECharts UMD bundle (Apache-2.0, see `vendor/ECHARTS_LICENSE`), inlined into the page. |
+
+## Gallery V-i — Lakehouse City (live Unity Catalog)
+
+```bash
+python3 build_city_page.py --profile <cli-profile> --warehouse <id> --catalog <your_catalog>
+```
+
+Every table and view in one catalog as a three.js city: schemas are districts, tables are
+buildings (height = column count, log scale; colour = days since last change), views are glass, and
+lineage pulses travel along the last 30 days of `system.access.table_lineage` flows. Hover to inspect,
+click to trace upstream and downstream.
+
+The data path is live and governed: one dashboard dataset queries `system.information_schema` +
+`system.access.table_lineage`, and the rows reach the scene through `datasetMap` + `viz.CustomWidget`.
+A snapshot of the same query is embedded as a labelled fallback, which is what the local harness renders.
+Needs SELECT on those system tables. The dashboard publishes with embedded credentials, so
+viewers see the catalog's metadata as the publisher sees it: point it only at a catalog you're happy to show.
+
+![Lakehouse City](../docs/screenshots/vi_city.png)
 
 ## Gallery V-h — three.js Wonders (5 pages, one dashboard)
 
