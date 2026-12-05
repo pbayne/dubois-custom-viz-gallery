@@ -19,7 +19,44 @@ governed AI/BI dashboard (one `.lvdash` spec; versions / publishes / shares like
 | `examples/example_live_data.py` | **D3 bound to LIVE Unity Catalog data** (not synthetic) — see below. |
 | `build_echarts_page.py` | **Gallery IV — Apache ECharts** (39 tiles, 9 sections): universal-transition morphs, 100k-point canvas scatter, dataZoom, gauges, calendar, themeRiver, pictorial/custom series, brush-linked views. `--emit-js` writes the page code for offline gates. |
 | `build_retro_pc_page.py` | **Gallery V-d/V-e — Retro PC**: v86 x86 emulator booting KolibriOS, FreeDOS, OpenGEM or Linux on a three.js CRT. See below. |
+| `build_warship_page.py` + `warship/` | **Gallery V-f — three.js Warship Schematics**: blueprint draw-on, exploded assembly, three-view lines plan (3 pages). `warship/kit.js` + `pages.js` are the shared schematic kit. |
+| `build_ev_page.py` + `tesla/` | **Gallery V-g — three.js EV Schematics**: the same 3-page format for a fictional fastback EV ("Model Δ concept"). |
+| `build_wonders_page.py` + `wonders/` | **Gallery V-h — three.js Wonders** (5 pages): Du Bois plates as 3D sculptures, wind-farm digital twin, flight globe with live sun, Gaussian splats, data synth. See below. |
 | `vendor/echarts-5.6.0.min.js` | Vendored ECharts UMD bundle (Apache-2.0, see `vendor/ECHARTS_LICENSE`), inlined into the page. |
+
+## Gallery V-h — three.js Wonders (5 pages, one dashboard)
+
+```bash
+cd custom_page
+python3 build_wonders_page.py --profile <cli-profile> --warehouse <id>
+python3 build_wonders_page.py --emit-js out/            # page JS for the local visual harness
+```
+
+| Page | What it shows |
+|---|---|
+| **Du Bois in 3D** | Plates 11, 22, 12 and 27 of the 1900 Paris Exposition rebuilt from their own figures as lit paper sculptures. Click one to fly in and watch it rebuild. |
+| **Wind-Farm Twin** | 24 turbines driven by a simulated SCADA feed (gusty wind field, power curve, wake losses, gearbox temp, vibration). Click a turbine for telemetry; inject a fault on WTG-08. |
+| **Flight Globe** | 520 dense OpenFlights routes between ~160 hubs as pulsing great-circle arcs. Day/night from the sun's real position each frame, city lights on the night side, time scrubber, click a hub to isolate its routes. |
+| **Gaussian Splats** | Four CC0 Met Museum objects as ~32k-Gaussian splats, rendered by a hand-written WebGL splat renderer (CPU depth sort, no splat library). |
+| **Data Synth** | Web Audio sonification of a series (Du Bois property values, illiteracy, a synthetic grid-load day); the analyser drives a scrolling 3D spectrum terrain. |
+
+All data is inlined (each page is under the ~5.7 MB publish cap; splats is the largest at ~3.6 MB).
+Sources and licences: `wonders/SOURCES.md`. The Du Bois figures are CC BY-NC, so keep V-h internal / non-commercial.
+
+![Du Bois plates in 3D](../docs/screenshots/vh_dubois3d.png)
+![Wind-farm digital twin with an injected fault](../docs/screenshots/vh_windfarm_fault.png)
+![Flight globe](../docs/screenshots/vh_globe.png)
+![Gaussian splat of a Met Museum object](../docs/screenshots/vh_splats.png)
+![Data synth](../docs/screenshots/vh_synth.png)
+
+## Gallery V-f / V-g — three.js schematics
+
+`build_warship_page.py` and `build_ev_page.py` each publish a three-page schematic dashboard
+(blueprint draw-on, exploded assembly, three-view lines plan) from procedurally lofted geometry.
+Both objects are fictional ("USS LAKEHOUSE", "Model Δ concept"), with no brand marks.
+
+![Warship blueprint](../docs/screenshots/vf_warship.png)
+![EV blueprint](../docs/screenshots/vg_ev.png)
 
 ## Gallery V-d / V-e — Retro PC (x86 PC emulator in a custom page)
 
